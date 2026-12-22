@@ -31,15 +31,12 @@ const HERO_SLIDES = [
 ];
 
 export default function App() {
-  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [isDemoMode] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('demo') !== '0' && params.get('demo') !== 'false';
+  });
   const [currentSlide, setCurrentSlide] = useState(0);
   const { queue, processScan } = useQueue();
-
-  const testStartTime = React.useMemo(() => {
-    const d = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-  }, []);
 
   const handleScan = useCallback((scannedData: string) => {
     processScan(scannedData);
@@ -245,34 +242,10 @@ export default function App() {
       {/* Bottom Bar: Information Strip */}
       <div className="h-[clamp(68px,7vh,84px)] bg-white rounded-[20px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-black/5 flex flex-row items-center px-[clamp(12px,1.5vw,32px)] relative shrink-0 min-w-0">
         
-        {/* System Name / Logo */}
-        <div className="flex items-center gap-4 pr-[clamp(10px,1.2vw,24px)] border-r border-[#EFEBE4] shrink-0 z-10 bg-white min-w-0">
+        {/* System Logo */}
+        <div className="flex items-center shrink-0 z-10 bg-white">
           <div className="w-[36px] h-[36px] bg-[#3D2B1F] rounded-[8px] flex items-center justify-center text-white font-[900] text-[18px]">
             Q
-          </div>
-          <span className="font-[800] text-[clamp(14px,1vw,18px)] tracking-[-0.5px] text-[#1A1A1A] truncate">QMS v20260508A</span>
-        </div>
-
-        {/* Demo Switch and Test Start Time */}
-        <div className="flex items-center pl-[clamp(10px,1.2vw,24px)] min-w-0">
-          <label className="flex items-center cursor-pointer group pr-[clamp(8px,1vw,16px)] border-r border-[#EFEBE4]">
-            <div className="relative">
-              <input 
-                type="checkbox" 
-                className="sr-only" 
-                checked={isDemoMode}
-                onChange={() => setIsDemoMode(!isDemoMode)}
-              />
-              <div className={`w-12 h-6 rounded-full transition-colors duration-300 ease-in-out ${isDemoMode ? 'bg-[#22C55E]' : 'bg-[#E8E6E1]'}`}></div>
-              <div className={`absolute w-5 h-5 rounded-full bg-white transition-transform duration-300 ease-in-out shadow-sm top-[2px] ${isDemoMode ? 'translate-x-[26px]' : 'translate-x-[2px]'}`}></div>
-            </div>
-            <span className={`ml-3 font-[700] text-[13px] tracking-widest uppercase transition-colors duration-300 ${isDemoMode ? 'text-[#22C55E]' : 'text-[#999]'}`}>
-              Demo
-            </span>
-          </label>
-          <div className="pl-[clamp(8px,1vw,16px)] flex flex-col justify-center min-w-0">
-            <span className="text-[11px] font-[600] text-[#999] tracking-wider uppercase truncate">測試開始時間</span>
-            <span className="text-[clamp(11px,0.8vw,13px)] font-[700] text-[#1A1A1A] tabular-nums tracking-wide truncate">{testStartTime}</span>
           </div>
         </div>
 
