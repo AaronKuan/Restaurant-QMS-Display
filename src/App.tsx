@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { BellRing, CloudSun } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useBarcodeScanner } from './hooks/useBarcodeScanner';
@@ -31,10 +31,17 @@ const HERO_SLIDES = [
 ];
 
 export default function App() {
-  const [isDemoMode] = useState(() => {
+  const [isDemoMode, setIsDemoMode] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('demo') !== '0' && params.get('demo') !== 'false';
   });
+  const isDemoModeRef = useRef(isDemoMode);
+  isDemoModeRef.current = isDemoMode;
+
+  const [demoToast, setDemoToast] = useState<{ enabled: boolean; seq: number } | null>(null);
+  const demoToastTimerRef = useRef<number | null>(null);
+  const demoToastSeqRef = useRef(0);
+
   const [currentSlide, setCurrentSlide] = useState(0);
   const { queue, processScan } = useQueue();
 
@@ -42,9 +49,37 @@ export default function App() {
     processScan(scannedData);
   }, [processScan]);
 
+  const handleToggleDemoMode = useCallback(() => {
+    const next = !isDemoModeRef.current;
+    isDemoModeRef.current = next;
+    setIsDemoMode(next);
+
+    demoToastSeqRef.current += 1;
+    setDemoToast({ enabled: next, seq: demoToastSeqRef.current });
+
+    if (demoToastTimerRef.current !== null) {
+      window.clearTimeout(demoToastTimerRef.current);
+    }
+    demoToastTimerRef.current = window.setTimeout(() => {
+      setDemoToast(null);
+      demoToastTimerRef.current = null;
+    }, 2500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (demoToastTimerRef.current !== null) {
+        window.clearTimeout(demoToastTimerRef.current);
+      }
+    };
+  }, []);
+
   const { trapRef } = useWebViewKioskFocus();
 
-  useBarcodeScanner({ onScan: handleScan });
+  useBarcodeScanner({
+    onScan: handleScan,
+    onSingleDigit: handleToggleDemoMode,
+  });
   useDemoSimulation(isDemoMode, handleScan);
 
   // History Pagination Logic
@@ -269,6 +304,31 @@ export default function App() {
 
         {/* Clock & Date */}
         <ClockWidget />
+
+        {/* Transient Demo Mode Toggle Feedback */}
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+          <AnimatePresence>
+            {demoToast && (
+              <motion.div
+                key={demoToast.seq}
+                initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4, scale: 0.96 }}
+                transition={{ duration: 0.2 }}
+                className="flex items-center gap-2.5 px-5 py-2 rounded-full bg-[#1A1A1A] text-white shadow-md"
+              >
+                <span
+                  className={`w-2.5 h-2.5 rounded-full ${
+                    demoToast.enabled ? 'bg-[#22C55E]' : 'bg-[#9CA3AF]'
+                  }`}
+                />
+                <span className="text-[clamp(14px,1.1vw,18px)] font-[700] tracking-wide whitespace-nowrap">
+                  Demo Mode: {demoToast.enabled ? 'ON' : 'OFF'}
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
       </div>
 
