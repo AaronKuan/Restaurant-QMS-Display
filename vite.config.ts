@@ -12,7 +12,8 @@ function collectDistFiles(dir: string, baseDir: string): string[] {
       results.push(...collectDistFiles(fullPath, baseDir));
     } else if (entry.isFile()) {
       const rel = path.relative(baseDir, fullPath).split(path.sep).join('/');
-      if (rel === 'sw.js' || rel.endsWith('.map')) continue;
+      // Keep tenant configs/assets out of global precache so each TV box only caches its own client
+      if (rel === 'sw.js' || rel.endsWith('.map') || rel.startsWith('tenants/')) continue;
       results.push('/' + rel);
     }
   }
@@ -21,13 +22,32 @@ function collectDistFiles(dir: string, baseDir: string): string[] {
 
 function offlineServiceWorkerPlugin(): Plugin {
   let outDir = '';
+  let rootDir = '';
   let isBuild = false;
 
   return {
     name: 'offline-service-worker',
     configResolved(config) {
       isBuild = config.command === 'build';
+      rootDir = config.root;
       outDir = path.resolve(config.root, config.build.outDir);
+    },
+    configureServer(server) {
+      // Mirror Vercel production behavior: return real 404 for missing /tenants/* files in dev
+      server.middlewares.use((req, res, next) => {
+        const rawUrl = (req.url || '').split('?')[0];
+        if (rawUrl.startsWith('/tenants/')) {
+          const publicPath = path.resolve(rootDir, 'public', rawUrl.slice(1));
+          const tenantsRoot = path.resolve(rootDir, 'public', 'tenants');
+          if (!publicPath.startsWith(tenantsRoot + path.sep) || !fs.existsSync(publicPath)) {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.end(JSON.stringify({error: 'Tenant resource not found'}));
+            return;
+          }
+        }
+        next();
+      });
     },
     closeBundle() {
       if (!isBuild || !outDir || !fs.existsSync(outDir)) return;
@@ -161,7 +181,27 @@ function offlineServiceWorkerPlugin(): Plugin {
         '    return;',
         '  }',
         '',
-        '  // Static assets & slides: cache-first, fallback to network and cache',
+        '  // Tenant config.json: network-first (with 3s timeout), fallback to cached config when offline',
+        "  if (url.pathname.indexOf('/tenants/') === 0 && url.pathname.slice(-12) === '/config.json') {",
+        '    event.respondWith(',
+        '      networkWithTimeout(request, NAV_TIMEOUT_MS)',
+        '        .then(function (response) {',
+        "          if (response && response.ok && response.type === 'basic') {",
+        '            var copy = response.clone();',
+        '            caches.open(CACHE_NAME).then(function (cache) {',
+        '              cache.put(url.pathname, copy);',
+        '            });',
+        '          }',
+        '          return response;',
+        '        })',
+        '        .catch(function () {',
+        '          return caches.match(url.pathname);',
+        '        })',
+        '    );',
+        '    return;',
+        '  }',
+        '',
+        '  // Static assets, tenant logos & slides: cache-first, fallback to network and cache per tenant',
         '  event.respondWith(',
         '    caches.match(url.pathname).then(function (cached) {',
         '      if (cached) return cached;',

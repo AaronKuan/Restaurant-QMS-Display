@@ -1,0 +1,52 @@
+{
+  "id": "teatop",
+  "brandName": "TEA TOP 第一味",
+  "brandSubtitle": "高山青茶專賣店",
+  "showBrandName": false,
+  "logo": "/tenants/teatop/logo.svg",
+  "logoFallbackText": "TT",
+  "pageTitle": "TEA TOP 第一味 - 取餐叫號看板",
+  "slideIntervalMs": 10000,
+  "slideFit": "contain",
+  "slides": [
+    {
+      "src": "/tenants/teatop/slides/01-expo.jpg",
+      "alt": "2026 台中畫博展場大會",
+      "title": ""
+    },
+    {
+      "src": "/tenants/teatop/slides/02-calendar-2027.jpg",
+      "alt": "2027 年曆販售",
+      "title": ""
+    },
+    {
+      "src": "/tenants/teatop/slides/03-line-gacha.jpg",
+      "alt": "加入 LINE 好友抽扭蛋",
+      "title": ""
+    },
+    {
+      "src": "/tenants/teatop/slides/04-menu.jpg",
+      "alt": "TEA TOP 菜單",
+      "title": ""
+    }
+  ],
+  "theme": {
+    "background": "#F4F6F9",
+    "surface": "#FFFFFF",
+    "surfaceMuted": "#E6ECF3",
+    "accent": "#00397C",
+    "textPrimary": "#1A1A1A",
+    "textSecondary": "#5D6B7E",
+    "border": "#DDE4ED",
+    "logoBadgeBg": "#00397C",
+    "logoBadgeText": "#FFFFFF",
+    "weatherAccent": "#EC6E36",
+    "carouselBorder": "#FFFFFF"
+  },
+  "labels": {
+    "pickupTitle": "請取餐",
+    "pickupSubtitle": "PICKUP",
+    "weatherTemp": "26°C",
+    "weatherLocation": "台中市 · 晴時多雲"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "default",
+  "brandName": "QMS Display",
+  "brandSubtitle": "智慧餐飲叫號系統",
+  "logo": "",
+  "logoFallbackText": "Q",
+  "pageTitle": "QMS Display - 叫號看板",
+  "slideIntervalMs": 10000,
+  "slides": [
+    {
+      "src": "/slides/01-carbonara.jpg",
+      "alt": "Creamy carbonara pasta",
+      "title": "Creamy Carbonara"
+    },
+    {
+      "src": "/slides/02-garden-bowl.jpg",
+      "alt": "Fresh salad plate",
+      "title": "Fresh Garden Bowl"
+    },
+    {
+      "src": "/slides/03-cheese-pizza.jpg",
+      "alt": "Cheese pizza",
+      "title": "Cheese Pizza"
+    },
+    {
+      "src": "/slides/04-chef-special.jpg",
+      "alt": "Healthy food platter",
+      "title": "Chef Special"
+    }
+  ],
+  "theme": {
+    "background": "#F8F7F2",
+    "surface": "#FFFFFF",
+    "surfaceMuted": "#E8E6E1",
+    "accent": "#22C55E",
+    "textPrimary": "#1A1A1A",
+    "textSecondary": "#999999",
+    "border": "#EFEBE4",
+    "logoBadgeBg": "#3D2B1F",
+    "logoBadgeText": "#FFFFFF",
+    "weatherAccent": "#EE7623",
+    "carouselBorder": "#FFFFFF"
+  },
+  "labels": {
+    "pickupTitle": "請取餐",
+    "pickupSubtitle": "PICKUP",
+    "weatherTemp": "26°C",
+    "weatherLocation": "台北市 · 晴時多雲"
+  }
+}

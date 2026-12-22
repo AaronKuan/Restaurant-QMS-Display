@@ -16,14 +16,20 @@ export const FoodpandaIcon = ({ size }: { size: number }) => (
 export const OrderTypeBadge = ({ type, size }: { type?: string, size: 'large' | 'small' }) => {
   if (type === '1') {
     return (
-      <div className={`flex items-center justify-center rounded-lg bg-[#F3F4F6] text-[#1A1A1A] ${size === 'large' ? 'w-24 h-24' : 'w-10 h-10'}`}>
+      <div
+        className={`flex items-center justify-center rounded-lg ${size === 'large' ? 'w-24 h-24' : 'w-10 h-10'}`}
+        style={{ backgroundColor: 'rgba(var(--theme-text-rgb), 0.08)', color: 'var(--theme-text)' }}
+      >
         <Utensils size={size === 'large' ? 48 : 20} strokeWidth={2.5} />
       </div>
     );
   }
   if (type === '2') {
     return (
-      <div className={`flex items-center justify-center rounded-lg bg-[#F3F4F6] text-[#1A1A1A] ${size === 'large' ? 'w-24 h-24' : 'w-10 h-10'}`}>
+      <div
+        className={`flex items-center justify-center rounded-lg ${size === 'large' ? 'w-24 h-24' : 'w-10 h-10'}`}
+        style={{ backgroundColor: 'rgba(var(--theme-text-rgb), 0.08)', color: 'var(--theme-text)' }}
+      >
         <ShoppingBag size={size === 'large' ? 48 : 20} strokeWidth={2.5} />
       </div>
     );
@@ -53,12 +59,21 @@ export const ClockWidget = () => {
   }, []);
 
   return (
-    <div className="flex flex-row items-center gap-[24px] ml-[24px] shrink-0 z-10 bg-white">
+    <div
+      className="flex flex-row items-center gap-[24px] ml-[24px] shrink-0 z-10"
+      style={{ backgroundColor: 'var(--theme-surface)' }}
+    >
       <div className="text-right flex flex-col justify-center min-w-[70px]">
-        <div className="text-[24px] font-[700] text-[#1A1A1A] leading-none mb-[2px]">
+        <div
+          className="text-[24px] font-[700] leading-none mb-[2px]"
+          style={{ color: 'var(--theme-text)' }}
+        >
           {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
         </div>
-        <div className="text-[12px] font-[600] text-[#999] uppercase tracking-wider leading-none">
+        <div
+          className="text-[12px] font-[600] uppercase tracking-wider leading-none"
+          style={{ color: 'var(--theme-text-secondary)' }}
+        >
           {time.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
         </div>
       </div>

@@ -8,6 +8,21 @@
           "value": "no-cache, no-store, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/tenants/(.*)/config.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/((?!assets/|tenants/|slides/|sw\\.js|favicon\\.ico).*)",
+      "destination": "/index.html"
     }
   ]
 }

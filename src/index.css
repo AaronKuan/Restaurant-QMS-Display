@@ -2,13 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --theme-bg: #F8F7F2;
+  --theme-surface: #FFFFFF;
+  --theme-surface-muted: #E8E6E1;
+  --theme-accent: #22C55E;
+  --theme-accent-rgb: 34, 197, 94;
+  --theme-text: #1A1A1A;
+  --theme-text-rgb: 26, 26, 26;
+  --theme-text-secondary: #999999;
+  --theme-border: #EFEBE4;
+  --theme-logo-bg: #3D2B1F;
+  --theme-logo-text: #FFFFFF;
+  --theme-weather-accent: #EE7623;
+  --theme-weather-accent-rgb: 238, 118, 35;
+  --theme-carousel-border: #FFFFFF;
+}
+
 @layer utilities {
-  @keyframes fadeToBlack {
-    from { color: #22C55E; }
-    to { color: #1A1A1A; }
+  @keyframes fadeToPrimaryText {
+    from { color: var(--theme-accent, #22C55E); }
+    to { color: var(--theme-text, #1A1A1A); }
   }
   .animate-number-fade {
-    animation: fadeToBlack 2s linear 3s both;
+    animation: fadeToPrimaryText 2s linear 3s both;
   }
 }
 
@@ -16,8 +33,8 @@ body {
   margin: 0;
   padding: 0;
   overflow: hidden; /* For digital signage, prevent any scrolling */
-  background-color: #F8F7F2; /* Neutral Bento background */
-  color: #1A1A1A;
+  background-color: var(--theme-bg, #F8F7F2); /* Theme canvas background */
+  color: var(--theme-text, #1A1A1A);
 }
 
 html {
