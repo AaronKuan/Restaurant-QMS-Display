@@ -156,7 +156,7 @@ function offlineServiceWorkerPlugin(): Plugin {
         '',
         '  var url = new URL(request.url);',
         '  if (url.origin !== self.location.origin) return;',
-        "  if (url.pathname === '/sw.js') return;",
+        "  if (url.pathname === '/sw.js' || url.pathname.indexOf('/api/') === 0) return;",
         '',
         '  // Navigation requests: network-first (with 3s timeout), fallback to cached /index.html',
         "  if (request.mode === 'navigate') {",
