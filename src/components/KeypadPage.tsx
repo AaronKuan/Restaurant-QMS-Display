@@ -9,31 +9,17 @@ import {
   Settings,
   ShoppingBag,
   Trash2,
-  Utensils,
   X,
 } from 'lucide-react';
 import type { ResolvedTenantConfig } from '../types/tenant';
 import { useRemoteQueue, parseRoomCodeFromSearch } from '../hooks/useRemoteQueue';
-import { UberEatsIcon, FoodpandaIcon } from './Widgets';
 
 interface KeypadPageProps {
   slug: string;
   tenant: ResolvedTenantConfig;
 }
 
-interface RecentCall {
-  num: string;
-  orderType: string;
-  action: 'call' | 'pickup';
-}
-
-const ORDER_TYPES: { value: string; label: string; color?: string }[] = [
-  { value: '', label: '一般' },
-  { value: '1', label: '內用' },
-  { value: '2', label: '外帶' },
-  { value: '4', label: 'Uber', color: '#06C167' },
-  { value: '5', label: 'panda', color: '#D70F64' },
-];
+const DEFAULT_ORDER_TYPE = '2'; // 現場皆為外帶
 
 function triggerHaptic(durationMs = 15) {
   try {
@@ -69,9 +55,8 @@ export function KeypadPage({ slug, tenant }: KeypadPageProps) {
   const [showSettings, setShowSettings] = useState(false);
 
   const [inputNum, setInputNum] = useState('');
-  const [orderType, setOrderType] = useState('2');
   const [lastCalledNum, setLastCalledNum] = useState('000');
-  const [recentCalls, setRecentCalls] = useState<RecentCall[]>([]);
+  const [recentCalls, setRecentCalls] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const [logoError, setLogoError] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
@@ -149,8 +134,8 @@ export function KeypadPage({ slug, tenant }: KeypadPageProps) {
     setInputNum(computeNextNumber(base));
   }, [inputNum, lastCalledNum]);
 
-  const sendQueueAction = useCallback(
-    async (action: 'call' | 'pickup', overrideNum?: string) => {
+  const sendCall = useCallback(
+    async (overrideNum?: string) => {
       const targetRaw = overrideNum !== undefined ? overrideNum : inputNum;
       const formatted = formatOrderNumber(targetRaw);
       if (!formatted) {
@@ -160,10 +145,9 @@ export function KeypadPage({ slug, tenant }: KeypadPageProps) {
 
       if (sending) return;
       setSending(true);
-      triggerHaptic(action === 'call' ? 25 : 15);
+      triggerHaptic(25);
 
-      const statusCode = action === 'call' ? '1' : '0';
-      const payloadData = `${formatted},${orderType},${statusCode}`;
+      const payloadData = `${formatted},${DEFAULT_ORDER_TYPE},1`;
       const result = await sendCommand({ type: 'scan', data: payloadData });
 
       setSending(false);
@@ -176,21 +160,13 @@ export function KeypadPage({ slug, tenant }: KeypadPageProps) {
       setLastCalledNum(formatted);
       setInputNum('');
       setRecentCalls((prev) => {
-        const filtered = prev.filter((item) => item.num !== formatted);
-        return [{ num: formatted, orderType, action }, ...filtered].slice(0, 6);
+        const filtered = prev.filter((num) => num !== formatted);
+        return [formatted, ...filtered].slice(0, 6);
       });
 
-      const typeLabel =
-        ORDER_TYPES.find((t) => t.value === orderType)?.label || '';
-      const suffix = typeLabel && orderType !== '' ? `（${typeLabel}）` : '';
-      showFeedback(
-        'success',
-        action === 'call'
-          ? `已送出叫號：${formatted}${suffix}`
-          : `已標記取餐：${formatted}`
-      );
+      showFeedback('success', `已送出叫號：${formatted}（外帶）`);
     },
-    [inputNum, orderType, sending, sendCommand, showFeedback]
+    [inputNum, sending, sendCommand, showFeedback]
   );
 
   const handleRemoteDemoToggle = useCallback(
@@ -289,15 +265,14 @@ export function KeypadPage({ slug, tenant }: KeypadPageProps) {
         handleClearInput();
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        void sendQueueAction('call');
+        void sendCall();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showSettings, handleDigit, handleBackspace, handleClearInput, sendQueueAction]);
+  }, [showSettings, handleDigit, handleBackspace, handleClearInput, sendCall]);
 
   const previewNumber = formatOrderNumber(inputNum);
-  const activeTypeObj = ORDER_TYPES.find((t) => t.value === orderType);
 
   return (
     <div
@@ -373,23 +348,12 @@ export function KeypadPage({ slug, tenant }: KeypadPageProps) {
       >
         <div className="flex items-center justify-between gap-2 mb-1">
           <div className="flex items-center gap-1.5">
-            {orderType === '1' && <Utensils size={14} style={{ color: 'var(--theme-accent)' }} />}
-            {orderType === '2' && <ShoppingBag size={14} style={{ color: 'var(--theme-accent)' }} />}
-            {orderType === '4' && (
-              <span className="w-4 h-4 rounded-[4px] bg-[#06C167] text-white flex items-center justify-center">
-                <UberEatsIcon size={11} />
-              </span>
-            )}
-            {orderType === '5' && (
-              <span className="w-4 h-4 rounded-[4px] bg-[#D70F64] text-white flex items-center justify-center">
-                <FoodpandaIcon size={11} />
-              </span>
-            )}
+            <ShoppingBag size={14} style={{ color: 'var(--theme-accent)' }} />
             <span
               className="text-[12px] font-[700]"
               style={{ color: 'var(--theme-text-secondary)' }}
             >
-              {activeTypeObj?.label || '一般'}單號
+              外帶單號
             </span>
           </div>
 
@@ -438,37 +402,6 @@ export function KeypadPage({ slug, tenant }: KeypadPageProps) {
         </div>
       </section>
 
-      {/* Order Type Selector */}
-      <div className="grid grid-cols-5 gap-1.5 shrink-0 mb-2">
-        {ORDER_TYPES.map((type) => {
-          const isActive = orderType === type.value;
-          return (
-            <button
-              key={type.value || 'none'}
-              type="button"
-              onClick={() => {
-                triggerHaptic(10);
-                setOrderType(type.value);
-              }}
-              className="py-2 px-1 rounded-[12px] border text-[12px] font-[700] flex items-center justify-center gap-1 transition-all active:scale-95"
-              style={{
-                backgroundColor: isActive
-                  ? type.color || 'var(--theme-accent)'
-                  : 'var(--theme-surface)',
-                borderColor: isActive
-                  ? type.color || 'var(--theme-accent)'
-                  : 'var(--theme-border)',
-                color: isActive ? '#FFFFFF' : 'var(--theme-text)',
-              }}
-            >
-              {type.value === '1' && <Utensils size={12} />}
-              {type.value === '2' && <ShoppingBag size={12} />}
-              <span className="truncate">{type.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
       {/* Recent Called Chips */}
       {recentCalls.length > 0 && (
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 mb-1.5 shrink-0">
@@ -478,25 +411,22 @@ export function KeypadPage({ slug, tenant }: KeypadPageProps) {
           >
             最近：
           </span>
-          {recentCalls.map((item) => (
+          {recentCalls.map((num) => (
             <button
-              key={`${item.num}-${item.action}`}
+              key={num}
               type="button"
               onClick={() => {
                 triggerHaptic(10);
-                setInputNum(item.num);
-                setOrderType(item.orderType);
+                setInputNum(num);
               }}
               className="px-2.5 py-1 rounded-full border text-[12px] font-[700] tabular-nums shrink-0 active:scale-95"
               style={{
                 backgroundColor: 'var(--theme-surface)',
                 borderColor: 'var(--theme-border)',
-                color:
-                  item.action === 'pickup' ? 'var(--theme-text-secondary)' : 'var(--theme-text)',
-                textDecoration: item.action === 'pickup' ? 'line-through' : 'none',
+                color: 'var(--theme-text)',
               }}
             >
-              {item.num}
+              {num}
             </button>
           ))}
         </div>
@@ -567,26 +497,11 @@ export function KeypadPage({ slug, tenant }: KeypadPageProps) {
       </div>
 
       {/* Primary Action Row */}
-      <div className="grid grid-cols-12 gap-2 shrink-0 h-[58px]">
+      <div className="grid grid-cols-12 gap-2.5 shrink-0 h-[68px]">
         <button
           type="button"
           onClick={handleNextNumber}
-          className="col-span-3 rounded-[16px] border text-[16px] font-[800] flex items-center justify-center active:scale-95 transition-transform"
-          style={{
-            backgroundColor: 'var(--theme-surface)',
-            borderColor: 'var(--theme-border)',
-            color: 'var(--theme-accent)',
-            WebkitTapHighlightColor: 'transparent',
-          }}
-        >
-          +1
-        </button>
-
-        <button
-          type="button"
-          disabled={sending || !inputNum}
-          onClick={() => void sendQueueAction('pickup')}
-          className="col-span-4 rounded-[16px] border text-[15px] font-[800] flex items-center justify-center gap-1 active:scale-95 transition-transform disabled:opacity-45"
+          className="col-span-5 rounded-[18px] border-2 text-[22px] font-[900] flex items-center justify-center gap-1 active:scale-95 transition-transform shadow-[0_2px_6px_rgba(0,0,0,0.04)]"
           style={{
             backgroundColor: 'var(--theme-surface)',
             borderColor: 'var(--theme-accent)',
@@ -594,21 +509,20 @@ export function KeypadPage({ slug, tenant }: KeypadPageProps) {
             WebkitTapHighlightColor: 'transparent',
           }}
         >
-          <Check size={17} strokeWidth={2.8} />
-          <span>已取餐</span>
+          <span>+1</span>
         </button>
 
         <button
           type="button"
           disabled={sending || !inputNum}
-          onClick={() => void sendQueueAction('call')}
-          className="col-span-5 rounded-[16px] shadow-[0_4px_12px_rgba(0,0,0,0.12)] text-[17px] font-[900] text-white flex items-center justify-center gap-1.5 active:scale-95 transition-transform disabled:opacity-45"
+          onClick={() => void sendCall()}
+          className="col-span-7 rounded-[18px] shadow-[0_4px_12px_rgba(0,0,0,0.14)] text-[20px] font-[900] text-white flex items-center justify-center gap-2 active:scale-95 transition-transform disabled:opacity-45"
           style={{
             backgroundColor: 'var(--theme-accent)',
             WebkitTapHighlightColor: 'transparent',
           }}
         >
-          <BellRing size={19} strokeWidth={2.5} />
+          <BellRing size={22} strokeWidth={2.5} />
           <span>{sending ? '傳送中…' : '叫號'}</span>
         </button>
       </div>
