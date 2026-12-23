@@ -4,6 +4,7 @@
 
 - 預設展示頁：`https://restaurant-qms-display.vercel.app/`
 - 客戶專屬頁：`https://restaurant-qms-display.vercel.app/<英文代號>`（例如 `/teatop`）
+- 手機模擬叫號機鍵盤：`https://restaurant-qms-display.vercel.app/<英文代號>/keypad`（例如 `/teatop/keypad`，支援加上 `?room=<頻道代碼>` 與看板配對）
 - 關閉模擬資料（接真實掃碼槍）：在網址加上 `?demo=0`，例如 `https://restaurant-qms-display.vercel.app/teatop?demo=0`
 
 ## 如何新增一個測試客戶（3 步驟）

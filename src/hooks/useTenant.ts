@@ -4,15 +4,24 @@ import { DEFAULT_TENANT, resolveTenantConfig } from '../config/defaultTenant';
 
 const VALID_SLUG_REGEX = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
+export function isKeypadRoute(pathname: string): boolean {
+  const cleaned = (pathname || '/').replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (!cleaned) return false;
+  const parts = cleaned.split('/');
+  if (parts.length === 1 && parts[0] === 'keypad') return true;
+  if (parts.length === 2 && parts[1] === 'keypad') return true;
+  return false;
+}
+
 export function parseTenantSlug(pathname: string): { slug: string; isValid: boolean } {
   const cleaned = (pathname || '/').replace(/^\/+|\/+$/g, '');
   if (!cleaned || cleaned.toLowerCase() === 'index.html') {
     return { slug: 'default', isValid: true };
   }
 
-  // Use the first path segment as the client English slug (e.g. /teatop -> teatop)
+  // Use the first path segment as the client English slug (e.g. /teatop -> teatop, /teatop/keypad -> teatop)
   const firstSegment = cleaned.split('/')[0].toLowerCase();
-  if (firstSegment === 'default') {
+  if (firstSegment === 'default' || firstSegment === 'keypad') {
     return { slug: 'default', isValid: true };
   }
 

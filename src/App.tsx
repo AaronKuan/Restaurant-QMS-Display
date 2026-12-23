@@ -5,89 +5,29 @@ import { useBarcodeScanner } from './hooks/useBarcodeScanner';
 import { useWebViewKioskFocus } from './hooks/useWebViewKioskFocus';
 import { useQueue } from './hooks/useQueue';
 import { useDemoSimulation } from './hooks/useDemoSimulation';
-import { useTenant } from './hooks/useTenant';
+import { useTenant, isKeypadRoute, type TenantLoadStatus } from './hooks/useTenant';
+import {
+  useRemoteQueue,
+  parseRoomCodeFromSearch,
+  type RemoteQueueCommand,
+} from './hooks/useRemoteQueue';
 import { OrderTypeBadge, ClockWidget } from './components/Widgets';
+import { KeypadPage } from './components/KeypadPage';
+import type { ResolvedTenantConfig } from './types/tenant';
 
 export default function App() {
   const { slug, status, tenant } = useTenant();
-  const [isDemoMode, setIsDemoMode] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get('demo') !== '0' && params.get('demo') !== 'false';
-  });
-  const isDemoModeRef = useRef(isDemoMode);
-  isDemoModeRef.current = isDemoMode;
-
-  const [demoToast, setDemoToast] = useState<{ enabled: boolean; seq: number } | null>(null);
-  const demoToastTimerRef = useRef<number | null>(null);
-  const demoToastSeqRef = useRef(0);
-
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [logoError, setLogoError] = useState(false);
-  const { queue, processScan } = useQueue();
-
-  const handleScan = useCallback((scannedData: string) => {
-    processScan(scannedData);
-  }, [processScan]);
-
-  const handleToggleDemoMode = useCallback(() => {
-    const next = !isDemoModeRef.current;
-    isDemoModeRef.current = next;
-    setIsDemoMode(next);
-
-    demoToastSeqRef.current += 1;
-    setDemoToast({ enabled: next, seq: demoToastSeqRef.current });
-
-    if (demoToastTimerRef.current !== null) {
-      window.clearTimeout(demoToastTimerRef.current);
-    }
-    demoToastTimerRef.current = window.setTimeout(() => {
-      setDemoToast(null);
-      demoToastTimerRef.current = null;
-    }, 2500);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (demoToastTimerRef.current !== null) {
-        window.clearTimeout(demoToastTimerRef.current);
-      }
-    };
-  }, []);
-
-  const { trapRef } = useWebViewKioskFocus();
-
-  useBarcodeScanner({
-    onScan: handleScan,
-    onSingleDigit: handleToggleDemoMode,
-  });
-  useDemoSimulation(status === 'ready' && isDemoMode, handleScan);
-
-  // Reset slide index and logo error state when switching tenants
-  useEffect(() => {
-    setCurrentSlide(0);
-    setLogoError(false);
-  }, [tenant.id, tenant.logo]);
-
-  // History Pagination Logic
-  const ITEMS_PER_PAGE = 15;
-  const [currentPage, setCurrentPage] = useState(0);
-  const totalPages = Math.ceil(queue.history.length / ITEMS_PER_PAGE);
-
-  useEffect(() => {
-    if (totalPages <= 1) {
-      if (currentPage !== 0) setCurrentPage(0);
-      return;
-    }
-    const interval = setInterval(() => {
-      setCurrentPage((prev) => (prev + 1) % totalPages);
-    }, 3000);
-    return () => clearInterval(interval);
-  }, [totalPages, currentPage]);
-
-  const displayedHistory = queue.history.slice(
-    currentPage * ITEMS_PER_PAGE,
-    (currentPage + 1) * ITEMS_PER_PAGE
+  const [pathname, setPathname] = useState(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/'
   );
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setPathname(window.location.pathname);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   useEffect(() => {
     const setAppVh = () => {
@@ -103,29 +43,7 @@ export default function App() {
     };
   }, []);
 
-  const slides = tenant.slides;
-  const activeSlide = slides[currentSlide] || slides[0];
-
-  useEffect(() => {
-    if (status !== 'ready' || slides.length <= 1) return;
-    const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % slides.length);
-    }, tenant.slideIntervalMs);
-    return () => clearInterval(timer);
-  }, [status, slides.length, tenant.slideIntervalMs]);
-
-  // Preload active tenant images (also primes offline Service Worker runtime cache for this tenant only)
-  useEffect(() => {
-    if (status !== 'ready') return;
-    slides.forEach((slide) => {
-      const img = new Image();
-      img.src = slide.src;
-    });
-    if (tenant.logo) {
-      const logoImg = new Image();
-      logoImg.src = tenant.logo;
-    }
-  }, [status, slides, tenant.logo]);
+  const isKeypad = isKeypadRoute(pathname);
 
   if (status === 'loading') {
     return (
@@ -184,6 +102,153 @@ export default function App() {
       </div>
     );
   }
+
+  if (isKeypad) {
+    return <KeypadPage slug={slug} tenant={tenant} />;
+  }
+
+  return <DisplayView slug={slug} status={status} tenant={tenant} />;
+}
+
+interface DisplayViewProps {
+  slug: string;
+  status: TenantLoadStatus;
+  tenant: ResolvedTenantConfig;
+}
+
+function DisplayView({ slug, status, tenant }: DisplayViewProps) {
+  const [isDemoMode, setIsDemoMode] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('demo') !== '0' && params.get('demo') !== 'false';
+  });
+  const isDemoModeRef = useRef(isDemoMode);
+  isDemoModeRef.current = isDemoMode;
+
+  const [roomCode] = useState(() =>
+    typeof window !== 'undefined' ? parseRoomCodeFromSearch(window.location.search) : 'main'
+  );
+
+  const [demoToast, setDemoToast] = useState<{ enabled: boolean; seq: number } | null>(null);
+  const demoToastTimerRef = useRef<number | null>(null);
+  const demoToastSeqRef = useRef(0);
+
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [logoError, setLogoError] = useState(false);
+  const { queue, processScan, clearQueue } = useQueue();
+
+  const handleScan = useCallback((scannedData: string) => {
+    processScan(scannedData);
+  }, [processScan]);
+
+  const setDemoModeWithToast = useCallback((next: boolean) => {
+    isDemoModeRef.current = next;
+    setIsDemoMode(next);
+
+    demoToastSeqRef.current += 1;
+    setDemoToast({ enabled: next, seq: demoToastSeqRef.current });
+
+    if (demoToastTimerRef.current !== null) {
+      window.clearTimeout(demoToastTimerRef.current);
+    }
+    demoToastTimerRef.current = window.setTimeout(() => {
+      setDemoToast(null);
+      demoToastTimerRef.current = null;
+    }, 2500);
+  }, []);
+
+  const handleToggleDemoMode = useCallback(() => {
+    setDemoModeWithToast(!isDemoModeRef.current);
+  }, [setDemoModeWithToast]);
+
+  const handleRemoteCommand = useCallback(
+    (cmd: RemoteQueueCommand) => {
+      if (cmd.type === 'scan') {
+        if (isDemoModeRef.current) {
+          setDemoModeWithToast(false);
+        }
+        processScan(cmd.data);
+      } else if (cmd.type === 'clear') {
+        clearQueue();
+      } else if (cmd.type === 'demo') {
+        setDemoModeWithToast(cmd.enabled);
+      }
+    },
+    [processScan, clearQueue, setDemoModeWithToast]
+  );
+
+  useRemoteQueue({
+    tenantSlug: slug,
+    roomCode,
+    listen: status === 'ready',
+    onCommand: handleRemoteCommand,
+  });
+
+  useEffect(() => {
+    return () => {
+      if (demoToastTimerRef.current !== null) {
+        window.clearTimeout(demoToastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const { trapRef } = useWebViewKioskFocus();
+
+  useBarcodeScanner({
+    onScan: handleScan,
+    onSingleDigit: handleToggleDemoMode,
+  });
+  useDemoSimulation(status === 'ready' && isDemoMode, handleScan);
+
+  // Reset slide index and logo error state when switching tenants
+  useEffect(() => {
+    setCurrentSlide(0);
+    setLogoError(false);
+  }, [tenant.id, tenant.logo]);
+
+  // History Pagination Logic
+  const ITEMS_PER_PAGE = 15;
+  const [currentPage, setCurrentPage] = useState(0);
+  const totalPages = Math.ceil(queue.history.length / ITEMS_PER_PAGE);
+
+  useEffect(() => {
+    if (totalPages <= 1) {
+      if (currentPage !== 0) setCurrentPage(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      setCurrentPage((prev) => (prev + 1) % totalPages);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [totalPages, currentPage]);
+
+  const displayedHistory = queue.history.slice(
+    currentPage * ITEMS_PER_PAGE,
+    (currentPage + 1) * ITEMS_PER_PAGE
+  );
+
+  const slides = tenant.slides;
+  const activeSlide = slides[currentSlide] || slides[0];
+
+  useEffect(() => {
+    if (status !== 'ready' || slides.length <= 1) return;
+    const timer = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % slides.length);
+    }, tenant.slideIntervalMs);
+    return () => clearInterval(timer);
+  }, [status, slides.length, tenant.slideIntervalMs]);
+
+  // Preload active tenant images (also primes offline Service Worker runtime cache for this tenant only)
+  useEffect(() => {
+    if (status !== 'ready') return;
+    slides.forEach((slide) => {
+      const img = new Image();
+      img.src = slide.src;
+    });
+    if (tenant.logo) {
+      const logoImg = new Image();
+      logoImg.src = tenant.logo;
+    }
+  }, [status, slides, tenant.logo]);
 
   return (
     <div
