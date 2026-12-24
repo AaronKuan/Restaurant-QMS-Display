@@ -128,12 +128,6 @@ export function KeypadPage({ slug, tenant }: KeypadPageProps) {
     setInputNum('');
   }, []);
 
-  const handleNextNumber = useCallback(() => {
-    triggerHaptic(15);
-    const base = inputNum || lastCalledNum;
-    setInputNum(computeNextNumber(base));
-  }, [inputNum, lastCalledNum]);
-
   const sendCall = useCallback(
     async (overrideNum?: string) => {
       const targetRaw = overrideNum !== undefined ? overrideNum : inputNum;
@@ -168,6 +162,13 @@ export function KeypadPage({ slug, tenant }: KeypadPageProps) {
     },
     [inputNum, sending, sendCommand, showFeedback]
   );
+
+  const handleNextNumber = useCallback(() => {
+    if (sending) return;
+    const base = inputNum || lastCalledNum;
+    const nextNum = computeNextNumber(base);
+    void sendCall(nextNum);
+  }, [sending, inputNum, lastCalledNum, sendCall]);
 
   const handleRemoteDemoToggle = useCallback(
     async (enabled: boolean) => {
@@ -500,8 +501,9 @@ export function KeypadPage({ slug, tenant }: KeypadPageProps) {
       <div className="grid grid-cols-12 gap-2.5 shrink-0 h-[68px]">
         <button
           type="button"
+          disabled={sending}
           onClick={handleNextNumber}
-          className="col-span-5 rounded-[18px] border-2 text-[22px] font-[900] flex items-center justify-center gap-1 active:scale-95 transition-transform shadow-[0_2px_6px_rgba(0,0,0,0.04)]"
+          className="col-span-5 rounded-[18px] border-2 text-[22px] font-[900] flex items-center justify-center gap-1 active:scale-95 transition-transform shadow-[0_2px_6px_rgba(0,0,0,0.04)] disabled:opacity-45"
           style={{
             backgroundColor: 'var(--theme-surface)',
             borderColor: 'var(--theme-accent)',
@@ -509,7 +511,7 @@ export function KeypadPage({ slug, tenant }: KeypadPageProps) {
             WebkitTapHighlightColor: 'transparent',
           }}
         >
-          <span>+1</span>
+          <span>{sending ? '傳送中…' : '+1'}</span>
         </button>
 
         <button
