@@ -6,11 +6,8 @@ import { useWebViewKioskFocus } from './hooks/useWebViewKioskFocus';
 import { useQueue } from './hooks/useQueue';
 import { useDemoSimulation } from './hooks/useDemoSimulation';
 import { useTenant, isKeypadRoute, type TenantLoadStatus } from './hooks/useTenant';
-import {
-  useRemoteQueue,
-  parseRoomCodeFromSearch,
-  type RemoteQueueCommand,
-} from './hooks/useRemoteQueue';
+import { useRemoteQueue, parseRoomCodeFromSearch, type RemoteQueueCommand } from './hooks/useRemoteQueue';
+import { useChimeSound } from './hooks/useChimeSound';
 import { OrderTypeBadge, ClockWidget } from './components/Widgets';
 import { KeypadPage } from './components/KeypadPage';
 import type { ResolvedTenantConfig } from './types/tenant';
@@ -135,6 +132,22 @@ function DisplayView({ slug, status, tenant }: DisplayViewProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [logoError, setLogoError] = useState(false);
   const { queue, processScan, clearQueue } = useQueue();
+  const { playChime } = useChimeSound();
+  const lastChimedIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const currentId = queue.current?.id ?? null;
+    if (!currentId) {
+      lastChimedIdRef.current = null;
+      return;
+    }
+    if (currentId !== lastChimedIdRef.current) {
+      lastChimedIdRef.current = currentId;
+      if (!isDemoModeRef.current) {
+        playChime();
+      }
+    }
+  }, [queue.current?.id, playChime]);
 
   const handleScan = useCallback((scannedData: string) => {
     processScan(scannedData);
